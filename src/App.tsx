@@ -263,10 +263,33 @@ export default function App() {
   const suggestedItem = useMemo(() => {
     if (cartItems.length === 0) return undefined;
     const inCart = new Set(cartItems.map((e) => e.item.id));
-    const hasBeverage = cartItems.some((e) => e.item.categoryId === 'beverages');
-    const candidates = hasBeverage
-      ? ['wada-pav', 'samosa-1', 'bread-pattice', 'single-pav']
-      : ['tea', 'cold-coffee', 'nimboo-sarbat'];
+    const latest = cartItems[cartItems.length - 1].item;
+
+    const pairingMap: Record<string, string[]> = {
+      // Specific dishes first
+      'pav-bhaji': ['jodi-extra-pav', 'single-pav', 'nimboo-sarbat'],
+      'cheese-pav-bhaji': ['jodi-extra-pav', 'single-pav', 'nimboo-sarbat'],
+      'misal-pav': ['jodi-extra-pav', 'single-pav', 'nimboo-sarbat'],
+      'veg-thali-unlimited': ['single-chapati', 'nimboo-sarbat'],
+      'spl-mini-thali': ['single-chapati', 'nimboo-sarbat'],
+      'chapati-bhaji': ['single-chapati', 'dal-rice', 'nimboo-sarbat'],
+      'paneer-bhaji-chapati': ['single-chapati', 'nimboo-sarbat'],
+      'dal-khichadi': ['sabji-dal', 'nimboo-sarbat'],
+      'tawa-pulav': ['sabji-dal', 'nimboo-sarbat'],
+    };
+
+    const categoryMap: Record<string, string[]> = {
+      breakfast: ['single-wada', 'coffee', 'tea'],
+      dosa: ['coffee', 'medu-wada-sambar', 'single-idli'],
+      snacks: ['special-tea', 'nimboo-sarbat', 'jodi-extra-pav'],
+      chaat: ['nimboo-sarbat', 'cold-coffee', 'pani-puri'],
+      sandwiches: ['cold-coffee', 'maggi-plain', 'nimboo-sarbat'],
+      maggi: ['cold-coffee', 'bread-butter-toast', 'coffee'],
+      meals: ['single-chapati', 'sabji-dal', 'nimboo-sarbat'],
+      beverages: ['wada-pav', 'samosa-1', 'bread-pattice'],
+    };
+
+    const candidates = pairingMap[latest.id] ?? categoryMap[latest.categoryId] ?? ['wada-pav', 'cold-coffee'];
     const pickId = candidates.find((id) => !inCart.has(id));
     return MENU_ITEMS.find((m) => m.id === pickId && m.available);
   }, [cartItems]);
