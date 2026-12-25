@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   CalendarDays,
   ChevronDown,
   Clock,
+  Heart,
   Info,
   MapPin,
   Search,
@@ -16,13 +17,24 @@ import { CANTEEN_INFO, CATEGORIES, isCanteenOpen, MENU_ITEMS } from './data/menu
 import type { AppRoute, CartItem, CounterId, MenuItem } from './types';
 import { SwiggyAddButton, SwiggyMenuRow } from './components/MenuCard';
 import { CartContent } from './components/CartContent';
+import { MenuJumpSheet } from './components/MenuJumpSheet';
 import { WeeklyMenuView } from './components/WeeklyMenuView';
 import { LoginView } from './components/LoginView';
 import { InfoView } from './components/InfoView';
 
 const CART_STORAGE_KEY = 'pict_canteen_cart_v2';
+const FAVORITES_STORAGE_KEY = 'pict_canteen_favorites_v1';
+const NOTE_STORAGE_KEY = 'pict_canteen_note_v1';
 
-type QuickFilter = 'bestseller' | 'under30' | 'instant' | 'jain';
+const POPULAR_SEARCHES = ['Chai', 'Dosa', 'Maggi', 'Thali', 'Chaat', 'Cold Coffee'];
+
+type QuickFilter = 'favorites' | 'bestseller' | 'under30' | 'instant' | 'jain';
+type SortMode = 'default' | 'fastest' | 'price_asc';
+
+interface ToastState {
+  message: string;
+  undo?: () => void;
+}
 
 function getRouteFromPath(pathname: string): AppRoute {
   if (pathname.startsWith('/weekly')) return 'weekly';
@@ -51,9 +63,15 @@ export default function App() {
   const [search, setSearch] = useState('');
   const [activeCategory, setActiveCategory] = useState<string>(CATEGORIES[0].id);
   const [counterFilter, setCounterFilter] = useState<'all' | CounterId>('all');
+  const [sortMode, setSortMode] = useState<SortMode>('default');
   const [quickFilters, setQuickFilters] = useState<Set<QuickFilter>>(new Set());
   const [collapsedCategories, setCollapsedCategories] = useState<Set<string>>(new Set());
   const [mobileCartOpen, setMobileCartOpen] = useState(false);
+  const [menuJumpOpen, setMenuJumpOpen] = useState(false);
+  const [toast, setToast] = useState<ToastState | null>(null);
+
+  const desktopSearchRef = useRef<HTMLInputElement>(null);
+  const toastTimerRef = useRef<number | null>(null);
 
   const [cartQuantities, setCartQuantities] = useState<Record<string, number>>(() => {
     try {
@@ -61,6 +79,23 @@ export default function App() {
       return raw ? (JSON.parse(raw) as Record<string, number>) : {};
     } catch {
       return {};
+    }
+  });
+
+  const [favoriteIds, setFavoriteIds] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem(FAVORITES_STORAGE_KEY);
+      return raw ? (JSON.parse(raw) as string[]) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const [cookingNote, setCookingNote] = useState<string>(() => {
+    try {
+      return localStorage.getItem(NOTE_STORAGE_KEY) ?? '';
+    } catch {
+      return '';
     }
   });
 
@@ -73,19 +108,58 @@ export default function App() {
   }, [cartQuantities]);
 
   useEffect(() => {
+    try {
+      localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(favoriteIds));
+    } catch {
+      // ignore
+    }
+  }, [favoriteIds]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(NOTE_STORAGE_KEY, cookingNote);
+    } catch {
+      // ignore
+    }
+  }, [cookingNote]);
+
+  const showToast = (message: string, undo?: () => void) => {
+    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    setToast({ message, undo });
+    toastTimerRef.current = window.setTimeout(() => setToast(null), 2600);
+  };
+
+  useEffect(() => {
     const onPopState = () => setRoute(getRouteFromPath(window.location.pathname));
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
+  // Keyboard shortcuts: "/" focuses desktop search, Escape closes sheets
   useEffect(() => {
-    if (!mobileCartOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setMobileCartOpen(false);
+      if (e.key === 'Escape') {
+        setMobileCartOpen(false);
+        setMenuJumpOpen(false);
+        return;
+      }
+      if (
+        e.key === '/' &&
+        document.activeElement?.tagName !== 'INPUT' &&
+        document.activeElement?.tagName !== 'TEXTAREA' &&
+        window.innerWidth >= 1024
+      ) {
+        e.preventDefault();
+        if (route !== 'menu') {
+          window.history.pushState({}, '', '/');
+          setRoute('menu');
+        }
+        desktopSearchRef.current?.focus();
+      }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [mobileCartOpen]);
+  }, [route]);
 
   useEffect(() => {
     const titles: Record<AppRoute, string> = {
@@ -108,6 +182,7 @@ export default function App() {
     }
     setRoute(nextRoute);
     setMobileCartOpen(false);
+    setMenuJumpOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -135,6 +210,7 @@ export default function App() {
       ...prev,
       [item.id]: (prev[item.id] ?? 0) + 1,
     }));
+    showToast(`Added ${item.name} · ₹${item.price}`);
   };
 
   const removeFromCart = (item: MenuItem) => {
@@ -149,7 +225,21 @@ export default function App() {
     });
   };
 
-  const clearCart = () => setCartQuantities({});
+  const clearCart = () => {
+    const snapshot = { ...cartQuantities };
+    setCartQuantities({});
+    showToast('Cart cleared', () => setCartQuantities(snapshot));
+  };
+
+  const toggleFavorite = (item: MenuItem) => {
+    setFavoriteIds((prev) => {
+      const exists = prev.includes(item.id);
+      showToast(exists ? `Removed ${item.name} from favorites` : `Saved ${item.name} to favorites`);
+      return exists ? prev.filter((id) => id !== item.id) : [...prev, item.id];
+    });
+  };
+
+  const favoriteSet = useMemo(() => new Set(favoriteIds), [favoriteIds]);
 
   const cartItems: CartItem[] = useMemo(() => {
     return Object.entries(cartQuantities)
@@ -186,6 +276,7 @@ export default function App() {
   const filteredItems = useMemo(() => {
     return MENU_ITEMS.filter((item) => {
       if (counterFilter !== 'all' && item.counter !== counterFilter) return false;
+      if (quickFilters.has('favorites') && !favoriteSet.has(item.id)) return false;
       if (quickFilters.has('instant') && item.prepMinutes !== 0) return false;
       if (quickFilters.has('under30') && item.price > 30) return false;
       if (quickFilters.has('bestseller') && !item.tags?.includes('Bestseller')) return false;
@@ -197,21 +288,38 @@ export default function App() {
         .toLowerCase();
       return haystack.includes(normalizedQuery);
     });
-  }, [counterFilter, quickFilters, normalizedQuery]);
+  }, [counterFilter, favoriteSet, quickFilters, normalizedQuery]);
 
   const groupedCategories = useMemo(() => {
     return CATEGORIES.map((cat) => {
       const items = filteredItems
         .filter((i) => i.categoryId === cat.id)
-        .sort((a, b) => Number(b.available) - Number(a.available));
+        .sort((a, b) => {
+          const availDiff = Number(b.available) - Number(a.available);
+          if (availDiff !== 0) return availDiff;
+          if (sortMode === 'fastest') return a.prepMinutes - b.prepMinutes || a.price - b.price;
+          if (sortMode === 'price_asc') return a.price - b.price;
+          return 0;
+        });
       return { category: cat, items };
     }).filter((group) => group.items.length > 0);
-  }, [filteredItems]);
+  }, [filteredItems, sortMode]);
 
-  const bestsellerRail = useMemo(
-    () => MENU_ITEMS.filter((i) => i.available && i.tags?.includes('Bestseller')).slice(0, 8),
-    []
-  );
+  const categoryCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    groupedCategories.forEach(({ category, items }) => {
+      counts[category.id] = items.length;
+    });
+    return counts;
+  }, [groupedCategories]);
+
+  const bestsellerRail = useMemo(() => {
+    const favItems = MENU_ITEMS.filter((i) => favoriteSet.has(i.id) && i.available);
+    if (favItems.length >= 2) return favItems;
+    return MENU_ITEMS.filter((i) => i.available && i.tags?.includes('Bestseller')).slice(0, 8);
+  }, [favoriteSet]);
+
+  const railTitle = favoriteIds.length >= 2 ? 'Your Favorites' : 'Top Picks';
 
   useEffect(() => {
     if (route !== 'menu' || normalizedQuery) return;
@@ -243,20 +351,36 @@ export default function App() {
     });
     const el = document.getElementById(`cat-${categoryId}`);
     if (el) {
-      const offset = window.innerWidth >= 1024 ? 88 : 112;
+      const offset = window.innerWidth >= 1024 ? 88 : 116;
       const top = el.getBoundingClientRect().top + window.scrollY - offset;
       window.scrollTo({ top, behavior: 'smooth' });
     }
   };
 
+  const allCollapsed =
+    groupedCategories.length > 0 &&
+    groupedCategories.every(({ category }) => collapsedCategories.has(category.id));
+
+  const toggleAllCollapsed = () => {
+    if (allCollapsed) {
+      setCollapsedCategories(new Set());
+    } else {
+      setCollapsedCategories(new Set(groupedCategories.map(({ category }) => category.id)));
+    }
+  };
+
   const open = isCanteenOpen();
   const hasActiveFilters =
-    normalizedQuery.length > 0 || counterFilter !== 'all' || quickFilters.size > 0;
+    normalizedQuery.length > 0 ||
+    counterFilter !== 'all' ||
+    quickFilters.size > 0 ||
+    sortMode !== 'default';
 
   const clearAllFilters = () => {
     setSearch('');
     setCounterFilter('all');
     setQuickFilters(new Set());
+    setSortMode('default');
   };
 
   return (
@@ -286,7 +410,6 @@ export default function App() {
               </div>
             </a>
 
-            {/* Swiggy-style counter selector */}
             <div className="flex items-center gap-1 rounded-lg bg-[#f1f1f6] p-1">
               {(
                 [
@@ -318,13 +441,14 @@ export default function App() {
             <div className="relative w-full max-w-[300px]">
               <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#686b78]" />
               <input
+                ref={desktopSearchRef}
                 type="search"
                 value={search}
                 onChange={(e) => {
                   setSearch(e.target.value);
                   if (route !== 'menu') navigate('menu');
                 }}
-                placeholder="Search for dishes..."
+                placeholder="Search dishes... (press /)"
                 aria-label="Search menu items"
                 className="h-10 w-full rounded-lg border border-[#e9e9eb] bg-[#f7f7f9] pl-10 pr-8 text-[13px] font-medium text-[#1c1c1c] placeholder:text-[#93959f] focus:border-[#fc8019] focus:bg-white focus:outline-none"
               />
@@ -440,16 +564,25 @@ export default function App() {
         {route === 'info' && <InfoView />}
 
         {route === 'menu' && (
-          <div className="mx-auto max-w-[1320px] pb-36 lg:grid lg:grid-cols-[210px_minmax(0,1fr)_340px] lg:gap-7 lg:px-6 lg:pb-16 lg:pt-6">
+          <div className="mx-auto max-w-[1320px] pb-40 lg:grid lg:grid-cols-[210px_minmax(0,1fr)_340px] lg:gap-7 lg:px-6 lg:pb-16 lg:pt-6">
             {/* LEFT SIDEBAR: Desktop Menu Index */}
             <aside className="hidden lg:block">
               <div className="sticky top-[92px] border-r border-[#e9e9eb] pr-4">
-                <p className="mb-2.5 text-[11px] font-extrabold uppercase tracking-wider text-[#93959f]">
-                  Categories
-                </p>
+                <div className="mb-2.5 flex items-center justify-between">
+                  <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#93959f]">
+                    Categories
+                  </p>
+                  <button
+                    type="button"
+                    onClick={toggleAllCollapsed}
+                    className="text-[10.5px] font-bold text-[#fc8019] hover:underline"
+                  >
+                    {allCollapsed ? 'Expand all' : 'Collapse all'}
+                  </button>
+                </div>
                 <nav aria-label="Menu categories" className="space-y-0.5">
                   {CATEGORIES.map((cat) => {
-                    const count = MENU_ITEMS.filter((i) => i.categoryId === cat.id).length;
+                    const count = categoryCounts[cat.id] ?? 0;
                     const isActive = activeCategory === cat.id;
                     return (
                       <button
@@ -460,7 +593,7 @@ export default function App() {
                           isActive
                             ? 'bg-[#fff5eb] font-bold text-[#fc8019]'
                             : 'font-medium text-[#3d4152] hover:bg-[#f7f7f9]'
-                        }`}
+                        } ${count === 0 ? 'opacity-40' : ''}`}
                       >
                         <span className="truncate">{cat.shortName}</span>
                         <span className="text-[11px] font-semibold tabular-nums opacity-70">
@@ -475,7 +608,7 @@ export default function App() {
 
             {/* CENTER: Restaurant Header + Filters + Accordions */}
             <div className="min-w-0">
-              {/* Swiggy/Zomato Restaurant Summary Card */}
+              {/* Restaurant Summary Card */}
               <div className="px-4 pt-4 lg:px-0 lg:pt-0">
                 <div className="rounded-2xl border border-[#e9e9eb] bg-white p-4 shadow-[0_6px_24px_rgba(40,44,63,0.06)] sm:p-5">
                   <div className="flex items-start justify-between gap-4">
@@ -515,7 +648,7 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Quick Filters Strip */}
+              {/* Quick Filters + Sort Strip */}
               <div className="flex items-center justify-between gap-2 px-4 py-4 lg:px-0">
                 <div className="no-scrollbar flex items-center gap-2 overflow-x-auto">
                   {(
@@ -524,6 +657,9 @@ export default function App() {
                       { id: 'under30', label: 'Under ₹30' },
                       { id: 'instant', label: 'Ready now' },
                       { id: 'jain', label: 'Jain' },
+                      ...(favoriteIds.length > 0
+                        ? ([{ id: 'favorites', label: `Favorites (${favoriteIds.length})` }] as const)
+                        : []),
                     ] as const
                   ).map((chip) => {
                     const active = quickFilters.has(chip.id);
@@ -545,6 +681,13 @@ export default function App() {
                             }`}
                           />
                         )}
+                        {chip.id === 'favorites' && (
+                          <Heart
+                            className={`h-3 w-3 ${
+                              active ? 'fill-red-400 text-red-400' : 'fill-red-500 text-red-500'
+                            }`}
+                          />
+                        )}
                         {chip.label}
                       </button>
                     );
@@ -561,23 +704,24 @@ export default function App() {
                   )}
                 </div>
 
+                {/* Sort selector */}
                 <select
-                  aria-label="Counter filter"
-                  value={counterFilter}
-                  onChange={(e) => setCounterFilter(e.target.value as 'all' | CounterId)}
-                  className="shrink-0 rounded-full border border-[#d4d5d9] bg-white px-2.5 py-1.5 text-[12px] font-bold text-[#1c1c1c] lg:hidden"
+                  aria-label="Sort menu items"
+                  value={sortMode}
+                  onChange={(e) => setSortMode(e.target.value as SortMode)}
+                  className="shrink-0 rounded-full border border-[#d4d5d9] bg-white px-2.5 py-1.5 text-[12px] font-bold text-[#1c1c1c] focus:border-[#fc8019] focus:outline-none"
                 >
-                  <option value="all">All</option>
-                  <option value="basecanteen">Main</option>
-                  <option value="mealcanteen">Mess</option>
+                  <option value="default">Sort: Default</option>
+                  <option value="fastest">Fastest first</option>
+                  <option value="price_asc">Price: Low–High</option>
                 </select>
               </div>
 
-              {/* Mobile & Desktop Quick Picks Horizontal Rail */}
+              {/* Quick Picks / Your Favorites Rail */}
               {!hasActiveFilters && (
                 <section className="mb-2 border-b-[10px] border-[#f1f1f6] px-4 pb-5 lg:mb-4 lg:border-b lg:border-[#e9e9eb] lg:px-0">
                   <h2 className="font-display mb-3 text-[17px] font-extrabold text-[#1c1c1c]">
-                    Top Picks
+                    {railTitle}
                   </h2>
                   <div className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 pb-1 lg:mx-0 lg:px-0">
                     {bestsellerRail.map((item) => (
@@ -587,8 +731,17 @@ export default function App() {
                       >
                         <div>
                           <span className="inline-flex items-center gap-1 text-[10.5px] font-bold text-[#ee9c00]">
-                            <Star className="h-3 w-3 fill-[#ee9c00] text-[#ee9c00]" />
-                            Bestseller
+                            {favoriteSet.has(item.id) ? (
+                              <>
+                                <Heart className="h-3 w-3 fill-red-500 text-red-500" />
+                                <span className="text-red-500">Saved</span>
+                              </>
+                            ) : (
+                              <>
+                                <Star className="h-3 w-3 fill-[#ee9c00] text-[#ee9c00]" />
+                                Bestseller
+                              </>
+                            )}
                           </span>
                           <p className="mt-1.5 line-clamp-2 text-[14px] font-bold leading-snug text-[#1c1c1c]">
                             {item.name}
@@ -624,17 +777,33 @@ export default function App() {
                 </div>
               )}
 
-              {/* Empty state */}
+              {/* Empty state with popular search chips */}
               {groupedCategories.length === 0 ? (
-                <div className="px-6 py-16 text-center">
+                <div className="px-6 py-14 text-center">
                   <p className="text-[16px] font-extrabold text-[#1c1c1c]">No dishes found</p>
                   <p className="mt-1 text-[13px] text-[#686b78]">
-                    Try a different keyword or remove your active filters.
+                    Try one of these popular campus searches:
                   </p>
+                  <div className="mt-4 flex flex-wrap justify-center gap-2">
+                    {POPULAR_SEARCHES.map((term) => (
+                      <button
+                        key={term}
+                        type="button"
+                        onClick={() => {
+                          setQuickFilters(new Set());
+                          setCounterFilter('all');
+                          setSearch(term);
+                        }}
+                        className="rounded-full border border-[#d4d5d9] bg-white px-3.5 py-1.5 text-[12px] font-bold text-[#3d4152] hover:border-[#fc8019] hover:text-[#fc8019]"
+                      >
+                        {term}
+                      </button>
+                    ))}
+                  </div>
                   <button
                     type="button"
                     onClick={clearAllFilters}
-                    className="mt-4 rounded-lg bg-[#fc8019] px-5 py-2.5 text-[13px] font-extrabold uppercase text-white"
+                    className="mt-5 rounded-lg bg-[#fc8019] px-5 py-2.5 text-[13px] font-extrabold uppercase text-white"
                   >
                     Reset Filters
                   </button>
@@ -672,6 +841,8 @@ export default function App() {
                                 key={item.id}
                                 item={item}
                                 quantity={cartQuantities[item.id] ?? 0}
+                                isFavorite={favoriteSet.has(item.id)}
+                                onToggleFavorite={toggleFavorite}
                                 onAdd={addToCart}
                                 onRemove={removeFromCart}
                               />
@@ -701,6 +872,8 @@ export default function App() {
                 <div className="min-h-0 flex-1 overflow-y-auto">
                   <CartContent
                     items={cartItems}
+                    note={cookingNote}
+                    onNoteChange={setCookingNote}
                     onAdd={addToCart}
                     onRemove={removeFromCart}
                     onClear={clearCart}
@@ -727,7 +900,21 @@ export default function App() {
         </div>
       </footer>
 
-      {/* ================= MOBILE GREEN FLOATING CART BAR (Swiggy/Zomato style) ================= */}
+      {/* ================= MOBILE FLOATING MENU JUMP BUTTON (signature Swiggy/Zomato UX) ================= */}
+      {route === 'menu' && !mobileCartOpen && !menuJumpOpen && groupedCategories.length > 0 && (
+        <button
+          type="button"
+          onClick={() => setMenuJumpOpen(true)}
+          className={`fixed right-4 z-40 inline-flex items-center gap-1.5 rounded-full bg-[#1c1c1c] px-4 py-2.5 text-[12px] font-extrabold uppercase tracking-wider text-white shadow-[0_8px_20px_rgba(0,0,0,0.28)] active:scale-95 lg:hidden ${
+            cartCount > 0 ? 'bottom-[138px]' : 'bottom-[74px]'
+          }`}
+        >
+          <UtensilsCrossed className="h-3.5 w-3.5 text-[#fc8019]" />
+          Menu
+        </button>
+      )}
+
+      {/* ================= MOBILE GREEN FLOATING CART BAR ================= */}
       {route === 'menu' && cartCount > 0 && !mobileCartOpen && (
         <div className="fixed inset-x-0 bottom-[68px] z-40 px-3 lg:hidden">
           <button
@@ -810,6 +997,16 @@ export default function App() {
         </div>
       </nav>
 
+      {/* ================= MOBILE MENU JUMP SHEET ================= */}
+      <MenuJumpSheet
+        open={menuJumpOpen}
+        categories={groupedCategories.map((g) => g.category)}
+        counts={categoryCounts}
+        activeCategory={activeCategory}
+        onSelect={scrollToCategory}
+        onClose={() => setMenuJumpOpen(false)}
+      />
+
       {/* ================= MOBILE CART BOTTOM SHEET (<lg ONLY) ================= */}
       {mobileCartOpen && (
         <div
@@ -837,6 +1034,8 @@ export default function App() {
             <div className="min-h-0 flex-1 overflow-y-auto pb-safe">
               <CartContent
                 items={cartItems}
+                note={cookingNote}
+                onNoteChange={setCookingNote}
                 onAdd={addToCart}
                 onRemove={removeFromCart}
                 onClear={clearCart}
@@ -849,6 +1048,29 @@ export default function App() {
               />
             </div>
           </div>
+        </div>
+      )}
+
+      {/* ================= TOAST FEEDBACK (with Undo) ================= */}
+      {toast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="animate-fade-in fixed bottom-[192px] left-1/2 z-[60] flex -translate-x-1/2 items-center gap-3 rounded-full bg-[#1c1c1c] px-4 py-2 text-[12.5px] font-semibold text-white shadow-lg lg:bottom-6"
+        >
+          <span className="whitespace-nowrap">{toast.message}</span>
+          {toast.undo && (
+            <button
+              type="button"
+              onClick={() => {
+                toast.undo?.();
+                setToast(null);
+              }}
+              className="font-extrabold uppercase text-[#fc8019] hover:underline"
+            >
+              Undo
+            </button>
+          )}
         </div>
       )}
     </div>

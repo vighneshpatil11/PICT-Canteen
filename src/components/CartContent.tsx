@@ -1,9 +1,11 @@
-import { ArrowRight, Clock, Minus, Plus, ShoppingBag, Trash2 } from 'lucide-react';
+import { ArrowRight, Clock, MessageSquareText, Minus, Plus, ShoppingBag, Trash2 } from 'lucide-react';
 import type { CartItem, MenuItem } from '../types';
 import { CANTEEN_INFO } from '../data/menu';
 
 interface CartContentProps {
   items: CartItem[];
+  note: string;
+  onNoteChange: (note: string) => void;
   onAdd: (item: MenuItem) => void;
   onRemove: (item: MenuItem) => void;
   onClear: () => void;
@@ -14,6 +16,8 @@ interface CartContentProps {
 
 export function CartContent({
   items,
+  note,
+  onNoteChange,
   onAdd,
   onRemove,
   onClear,
@@ -69,7 +73,8 @@ export function CartContent({
       <div className="flex-1 overflow-y-auto px-4">
         {groupedCounters.length > 1 && (
           <div className="mt-3 rounded-lg bg-[#fff5eb] px-3 py-2 text-[11.5px] font-semibold text-[#b85a06]">
-            2 pickup counters: {groupedCounters.map((c) => CANTEEN_INFO.counters[c].label).join(' & ')}
+            2 pickup counters:{' '}
+            {groupedCounters.map((c) => CANTEEN_INFO.counters[c].label).join(' & ')}
           </div>
         )}
 
@@ -118,6 +123,25 @@ export function CartContent({
           ))}
         </ul>
 
+        {/* Cooking Note / Instructions */}
+        <div className="mb-3 mt-1">
+          <label
+            htmlFor="cooking-note"
+            className="flex items-center gap-1.5 rounded-lg bg-[#f7f7f9] px-3 py-2 text-[#686b78] ring-1 ring-[#e9e9eb] focus-within:bg-white focus-within:ring-[#fc8019]"
+          >
+            <MessageSquareText className="h-3.5 w-3.5 shrink-0" />
+            <input
+              id="cooking-note"
+              type="text"
+              value={note}
+              onChange={(e) => onNoteChange(e.target.value)}
+              maxLength={120}
+              placeholder="Add note (less spicy, extra chutney...)"
+              className="w-full bg-transparent text-[12px] font-medium text-[#1c1c1c] placeholder:text-[#93959f] focus:outline-none"
+            />
+          </label>
+        </div>
+
         {suggestedItem && (
           <div className="my-3 flex items-center justify-between gap-2 rounded-lg border border-dashed border-[#fc8019]/50 bg-[#fff8f2] px-3 py-2.5">
             <div className="min-w-0">
@@ -138,7 +162,7 @@ export function CartContent({
           </div>
         )}
 
-        {/* Swiggy-style Bill Details */}
+        {/* Bill Details */}
         <div className="border-t-2 border-dashed border-[#e9e9eb] py-3.5 text-[12.5px]">
           <p className="mb-2 font-bold text-[#1c1c1c]">Bill Details</p>
           <div className="flex justify-between text-[#686b78]">

@@ -1,10 +1,12 @@
-import { Clock, Minus, Plus, Star } from 'lucide-react';
+import { Clock, Heart, Minus, Plus, Star } from 'lucide-react';
 import type { MenuItem } from '../types';
 import { CANTEEN_INFO } from '../data/menu';
 
 interface MenuCardProps {
   item: MenuItem;
   quantity: number;
+  isFavorite?: boolean;
+  onToggleFavorite?: (item: MenuItem) => void;
   onAdd: (item: MenuItem) => void;
   onRemove: (item: MenuItem) => void;
 }
@@ -22,7 +24,12 @@ function VegSymbol() {
 }
 
 /** Signature Swiggy/Zomato crisp white ADD button -> green stepper */
-export function SwiggyAddButton({ item, quantity, onAdd, onRemove }: MenuCardProps) {
+export function SwiggyAddButton({
+  item,
+  quantity,
+  onAdd,
+  onRemove,
+}: Pick<MenuCardProps, 'item' | 'quantity' | 'onAdd' | 'onRemove'>) {
   if (!item.available) {
     return (
       <div className="flex h-9 w-[96px] shrink-0 items-center justify-center rounded-lg border border-[#d4d5d9] bg-[#f7f7f9] text-[11px] font-bold uppercase tracking-wide text-[#93959f]">
@@ -69,9 +76,9 @@ export function SwiggyAddButton({ item, quantity, onAdd, onRemove }: MenuCardPro
   );
 }
 
-/** Shared Swiggy/Zomato menu item row (works cleanly on mobile AND desktop lists) */
+/** Shared Swiggy/Zomato menu item row with favorite heart toggle */
 export function SwiggyMenuRow(props: MenuCardProps) {
-  const { item } = props;
+  const { item, isFavorite = false, onToggleFavorite } = props;
   const isBestseller = item.tags?.includes('Bestseller');
   const isSpicy = item.tags?.includes('Spicy');
   const isJain = item.tags?.includes('Jain');
@@ -120,16 +127,34 @@ export function SwiggyMenuRow(props: MenuCardProps) {
 
         {item.counter === 'mealcanteen' && (
           <p className="mt-1.5 text-[11px] font-semibold text-[#fc8019]">
-            Pickup: {CANTEEN_INFO.counters.mealcanteen.label} ({CANTEEN_INFO.counters.mealcanteen.floor})
+            Pickup: {CANTEEN_INFO.counters.mealcanteen.label} (
+            {CANTEEN_INFO.counters.mealcanteen.floor})
           </p>
         )}
       </div>
 
-      {/* Right column: crisp ADD control aligned like Swiggy/Zomato */}
-      <div className="flex shrink-0 flex-col items-center justify-center pt-3">
+      {/* Right column: favorite heart + ADD stepper */}
+      <div className="flex shrink-0 flex-col items-end justify-start gap-2 pt-0.5">
+        {onToggleFavorite && (
+          <button
+            type="button"
+            onClick={() => onToggleFavorite(item)}
+            aria-label={
+              isFavorite ? `Remove ${item.name} from favorites` : `Save ${item.name} to favorites`
+            }
+            aria-pressed={isFavorite}
+            className="flex h-7 w-7 items-center justify-center rounded-full text-[#93959f] transition hover:bg-red-50 hover:text-red-500 active:scale-90"
+          >
+            <Heart
+              className={`h-4 w-4 ${isFavorite ? 'fill-red-500 text-red-500' : ''}`}
+            />
+          </button>
+        )}
         <SwiggyAddButton {...props} />
         {item.tags?.includes('Unlimited') && (
-          <span className="mt-1.5 text-[10px] font-semibold text-[#686b78]">Unlimited</span>
+          <span className="w-[96px] text-center text-[10px] font-semibold text-[#686b78]">
+            Unlimited
+          </span>
         )}
       </div>
     </article>
