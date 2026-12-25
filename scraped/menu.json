@@ -1,0 +1,166 @@
+{
+  "source": "https://canteen.pict.edu/",
+  "scraped_at": "2026-12-25",
+  "operator": "AP Caterers",
+  "brand": "PICT Canteen & Mess Services",
+  "hours_from_api": {
+    "open_time": "07:00:00",
+    "close_time": "21:15:00",
+    "override_status": "FORCE_OPEN"
+  },
+  "total_items": 99,
+  "categories": [
+    {
+      "name": "Snacks",
+      "count": 50,
+      "items": [
+        { "name": "test", "prep_time": "Instant", "price": 1, "available": false },
+        { "name": "Single pav", "prep_time": "Instant", "price": 10, "available": true },
+        { "name": "Jodi extra pav", "prep_time": "Instant", "price": 15, "available": true },
+        { "name": "Samosa (1 Pc)", "prep_time": "~5 min", "price": 20, "available": true },
+        { "name": "Single Idli", "prep_time": "~5 min", "price": 20, "available": true },
+        { "name": "Wada Pav", "prep_time": "Instant", "price": 20, "available": true },
+        { "name": "Bread Pattice", "prep_time": "Instant", "price": 20, "available": true },
+        { "name": "Nimboo sarbat", "prep_time": "~5 min", "price": 20, "available": true },
+        { "name": "Pohe", "prep_time": "Instant", "price": 25, "available": true },
+        { "name": "Upma", "prep_time": "Instant", "price": 25, "available": true },
+        { "name": "Single wada", "prep_time": "Instant", "price": 25, "available": true },
+        { "name": "Masala puri", "prep_time": "~2 min", "price": 30, "available": true },
+        { "name": "Pani puri", "prep_time": "~5 min", "price": 30, "available": true },
+        { "name": "Onion Pakoda (6 Pcs)", "prep_time": "~10 min", "price": 30, "available": true },
+        { "name": "Appe( 6)", "prep_time": "~10 min", "price": 30, "available": true },
+        { "name": "Bread Butter", "prep_time": "~8 min", "price": 30, "available": true },
+        { "name": "Chilly Pakoda (6 Pcs)", "prep_time": "~10 min", "price": 30, "available": true },
+        { "name": "Dhokla (4)", "prep_time": "Instant", "price": 35, "available": true },
+        { "name": "Bread Butter Toast", "prep_time": "~10 min", "price": 35, "available": true },
+        { "name": "Idli Sambar / Chutney", "prep_time": "~5 min", "price": 35, "available": true },
+        { "name": "Sukhi bhel", "prep_time": "~5 min", "price": 40, "available": true },
+        { "name": "Medu Wada Sambar Chutney", "prep_time": "~5 min", "price": 40, "available": true },
+        { "name": "Shev puri", "prep_time": "~5 min", "price": 40, "available": true },
+        { "name": "Cocktail", "prep_time": "~5 min", "price": 40, "available": true },
+        { "name": "Sabudana Khichadi", "prep_time": "~7 min", "price": 45, "available": true },
+        { "name": "Dal Khichadi", "prep_time": "Instant", "price": 45, "available": true },
+        { "name": "Misal Pav", "prep_time": "~5 min", "price": 45, "available": true },
+        { "name": "Papdi chat", "prep_time": "~5 min", "price": 50, "available": true },
+        { "name": "Jain bhel", "prep_time": "~5 min", "price": 50, "available": true },
+        { "name": "Kachori chat", "prep_time": "~5 min", "price": 50, "available": true },
+        { "name": "Matki bhel", "prep_time": "~5 min", "price": 50, "available": true },
+        { "name": "Oli bhel", "prep_time": "~5 min", "price": 50, "available": true },
+        { "name": "Ragda chat", "prep_time": "~5 min", "price": 50, "available": true },
+        { "name": "Ragda puri", "prep_time": "~5 min", "price": 50, "available": true },
+        { "name": "Samosa chat", "prep_time": "~5 min", "price": 50, "available": true },
+        { "name": "Chhole samosa", "prep_time": "Instant", "price": 50, "available": true },
+        { "name": "SPDP", "prep_time": "~5 min", "price": 50, "available": true },
+        { "name": "Dahi puri", "prep_time": "~5 min", "price": 50, "available": true },
+        { "name": "Cold coffee", "prep_time": "~5 min", "price": 50, "available": true },
+        { "name": "Farsana bhel", "prep_time": "~5 min", "price": 55, "available": true },
+        { "name": "Dahi kachori chat", "prep_time": "~5 min", "price": 60, "available": true },
+        { "name": "Veg pulav", "prep_time": "Instant", "price": 60, "available": true },
+        { "name": "Ragda pattice chat", "prep_time": "~5 min", "price": 60, "available": true },
+        { "name": "Dahi bhel", "prep_time": "~5 min", "price": 60, "available": true },
+        { "name": "Cheese bhel", "prep_time": "~5 min", "price": 60, "available": true },
+        { "name": "Oli farsana bhel", "prep_time": "~5 min", "price": 60, "available": true },
+        { "name": "Dahi samosa chat", "prep_time": "~5 min", "price": 60, "available": true },
+        { "name": "Dahi papdi chat", "prep_time": "~5 min", "price": 60, "available": true },
+        { "name": "Tawa Pulav", "prep_time": "Instant", "price": 65, "available": true },
+        { "name": "Cheese pav bhaji", "prep_time": "~3 min", "price": 75, "available": true }
+      ]
+    },
+    {
+      "name": "Meals",
+      "count": 9,
+      "items": [
+        { "name": "Single Chapati", "prep_time": "~2 min", "price": 10, "available": true },
+        { "name": "Sabji/Dal", "prep_time": "~2 min", "price": 25, "available": true },
+        { "name": "Chapati Bhaji", "prep_time": "~5 min", "price": 50, "available": true },
+        { "name": "Pav bhaji", "prep_time": "Instant", "price": 60, "available": true },
+        { "name": "Tawa pulav", "prep_time": "Instant", "price": 60, "available": true },
+        { "name": "Paneer Bhaji + Chapati", "prep_time": "~5 min", "price": 65, "available": true },
+        { "name": "Spl. Mini Thali Ground floor", "prep_time": "~2 min", "price": 80, "available": true },
+        { "name": "Veg Thali (Unlimited)", "prep_time": "~5 min", "price": 80, "available": true },
+        { "name": "Sunday Thali", "prep_time": "~5 min", "price": 130, "available": false }
+      ]
+    },
+    {
+      "name": "Beverages",
+      "count": 11,
+      "items": [
+        { "name": "Tea", "prep_time": "Instant", "price": 10, "available": true },
+        { "name": "Black Tea", "prep_time": "~5 min", "price": 13, "available": true },
+        { "name": "Special TEA", "prep_time": "~7 min", "price": 15, "available": true },
+        { "name": "Without sugar Tea", "prep_time": "~8 min", "price": 15, "available": true },
+        { "name": "Coffee", "prep_time": "~5 min", "price": 20, "available": true },
+        { "name": "Lemon Juice", "prep_time": "~5 min", "price": 20, "available": false },
+        { "name": "Black Coffee", "prep_time": "~5 min", "price": 20, "available": true },
+        { "name": "Butter Milk", "prep_time": "Instant", "price": 20, "available": false },
+        { "name": "Haldi Milk", "prep_time": "~5 min", "price": 23, "available": true },
+        { "name": "Milk", "prep_time": "~5 min", "price": 23, "available": true },
+        { "name": "Bournvita", "prep_time": "~5 min", "price": 30, "available": true }
+      ]
+    },
+    {
+      "name": "Breakfast / Snacks",
+      "count": 1,
+      "items": [
+        { "name": "Kanda Poha", "prep_time": "~5 min", "price": 25, "available": true }
+      ]
+    },
+    {
+      "name": "Dosa / Uttappa",
+      "count": 12,
+      "items": [
+        { "name": "Uttapa Plain", "prep_time": "~7 min", "price": 30, "available": true },
+        { "name": "Plain Dosa", "prep_time": "~5 min", "price": 30, "available": true },
+        { "name": "Tomato/Onion/Mix Uttapa", "prep_time": "~7 min", "price": 40, "available": true },
+        { "name": "Masala Dosa", "prep_time": "~5 min", "price": 40, "available": true },
+        { "name": "Cheese Dosa", "prep_time": "~7 min", "price": 45, "available": true },
+        { "name": "Cheese Uttappa", "prep_time": "~7 min", "price": 45, "available": true },
+        { "name": "Plain Cheese Dosa", "prep_time": "~7 min", "price": 45, "available": true },
+        { "name": "Mysore dosa", "prep_time": "~7 min", "price": 50, "available": true },
+        { "name": "Cheese Masala Dosa", "prep_time": "~7 min", "price": 50, "available": true },
+        { "name": "Cheese Onion Uttappa", "prep_time": "~10 min", "price": 50, "available": true },
+        { "name": "Mysore masala dosa", "prep_time": "~7 min", "price": 70, "available": true },
+        { "name": "Mysore cheese masala dosa", "prep_time": "~7 min", "price": 90, "available": true }
+      ]
+    },
+    {
+      "name": "Maggie",
+      "count": 4,
+      "items": [
+        { "name": "Maggie", "prep_time": "~5 min", "price": 30, "available": true },
+        { "name": "Veg Maggie", "prep_time": "~7 min", "price": 36, "available": true },
+        { "name": "Cheese Maggie", "prep_time": "~7 min", "price": 40, "available": true },
+        { "name": "Veg Cheese Maggie", "prep_time": "~10 min", "price": 50, "available": true }
+      ]
+    },
+    {
+      "name": "Sandwiches",
+      "count": 9,
+      "items": [
+        { "name": "Chutney Sandwich", "prep_time": "~5 min", "price": 30, "available": true },
+        { "name": "Veg Sandwich", "prep_time": "~5 min", "price": 40, "available": true },
+        { "name": "Veg Grilled Sandwich", "prep_time": "~10 min", "price": 42, "available": true },
+        { "name": "Veg Cheese Sandwich", "prep_time": "~7 min", "price": 50, "available": true },
+        { "name": "Paneer Sandwich", "prep_time": "~7 min", "price": 50, "available": true },
+        { "name": "Veg Cheese Grilled Sandwich", "prep_time": "~10 min", "price": 55, "available": true },
+        { "name": "Cheese chilly tost sendwich", "prep_time": "~8 min", "price": 60, "available": true },
+        { "name": "Paneer Cheese Sandwich", "prep_time": "~10 min", "price": 70, "available": true },
+        { "name": "Bombay sandwich", "prep_time": "~10 min", "price": 75, "available": true }
+      ]
+    },
+    {
+      "name": "Paratha / Other",
+      "count": 3,
+      "items": [
+        { "name": "Aloo Paratha With Curd", "prep_time": "~10 min", "price": 50, "available": true },
+        { "name": "Dal rice", "prep_time": "Instant", "price": 50, "available": true },
+        { "name": "Sp. Lachha Paratha With Sabji", "prep_time": "~15 min", "price": 65, "available": true }
+      ]
+    }
+  ],
+  "assets": {
+    "logo": "https://canteen.pict.edu/pict_logo.jpg",
+    "icon_192": "https://canteen.pict.edu/icon-192.png",
+    "icon_512": "https://canteen.pict.edu/icon-512.png"
+  }
+}
